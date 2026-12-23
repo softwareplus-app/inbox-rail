@@ -38,7 +38,8 @@ function renderAccounts() {
   if (!detected.length) return;
   box.textContent = "";
   box.className = "";
-  for (const a of ordered()) {
+  const list = ordered();
+  for (const [i, a] of list.entries()) {
     const s = acct(a.email);
     const card = document.createElement("div");
     card.className = "acct";
@@ -69,6 +70,8 @@ function renderAccounts() {
     q("shown").checked = !s.hidden;
     paint();
 
+    q("up").disabled = i === 0;
+    q("down").disabled = i === list.length - 1;
     q("up").onclick = () => move(a.email, -1);
     q("down").onclick = () => move(a.email, 1);
     q("name").oninput = (e) => { s.name = e.target.value.trim(); paint(); save(); };
