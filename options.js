@@ -1,5 +1,7 @@
-const DEFAULTS = { visible: true, mode: "docked", width: 256, rail: false, badge: true, photos: true, collapsed: {}, accounts: {} };
+const DEFAULTS = { visible: true, mode: "docked", width: 256, rail: false, badge: true, photos: true, hiddenFolders: {}, collapsed: {}, accounts: {} };
 const PALETTE = ["#1a73e8", "#d93025", "#188038", "#e37400", "#9334e6", "#007b83", "#c5221f", "#b06000"];
+// Same keys as FOLDERS in content.js. Inbox always shows.
+const FOLDERS = { starred: "Starred", imp: "Important", sent: "Sent", drafts: "Drafts", all: "All Mail", spam: "Spam", trash: "Trash" };
 let settings = structuredClone(DEFAULTS);
 let detected = [];
 let photos = {}; // email -> profile picture address, found by content.js
@@ -116,6 +118,19 @@ Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["
     $("badge").onchange = (e) => { settings.badge = e.target.checked; save(); };
     $("photos").checked = settings.photos !== false;
     $("photos").onchange = (e) => { settings.photos = e.target.checked; save(); renderAccounts(); };
+    for (const [key, name] of Object.entries(FOLDERS)) {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = !settings.hiddenFolders[key];
+      box.onchange = () => {
+        if (box.checked) delete settings.hiddenFolders[key];
+        else settings.hiddenFolders[key] = true;
+        save();
+      };
+      const label = document.createElement("label");
+      label.append(box, name);
+      $("folders").append(label);
+    }
     photos = local.gasPhotos || {};
     detected = local.gasCache || local.gasDetected || [];
     renderAccounts();

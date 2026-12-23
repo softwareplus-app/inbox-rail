@@ -41,6 +41,7 @@
     rail: false, // collapsed to avatars only
     badge: true, // total unread on the toolbar icon
     photos: true, // profile pictures instead of letters, where known
+    hiddenFolders: {}, // folder key -> true (Inbox always shows)
     collapsed: {}, // email -> bool
     accounts: {}, // email -> { name, color, hidden, order, labels: [] }
   };
@@ -438,7 +439,7 @@
   // ---------- rendering ----------
   // Skips work when nothing visible has changed (counts arrive every minute).
   function signature() {
-    return JSON.stringify([accounts, photos, settings.photos, settings.accounts, settings.collapsed, settings.rail, manageMode, location.pathname, location.hash]);
+    return JSON.stringify([accounts, photos, settings.photos, settings.hiddenFolders, settings.accounts, settings.collapsed, settings.rail, manageMode, location.pathname, location.hash]);
   }
 
   function render(forceDraw) {
@@ -565,7 +566,8 @@
             n ? el("span", { class: "count" }, fmt(n)) : null
           )
         );
-      for (const f of FOLDERS) addItem(f.hash, f.icon, f.name, f.key === "inbox" ? a.unread : 0);
+      const folders = FOLDERS.filter((f) => f.key === "inbox" || !settings.hiddenFolders[f.key]);
+      for (const f of folders) addItem(f.hash, f.icon, f.name, f.key === "inbox" ? a.unread : 0);
       for (const l of s.labels || []) addItem("label/" + l.replace(/ /g, "+"), "label", l, (a.labels || {})[l] || 0);
       frag.append(group);
     }

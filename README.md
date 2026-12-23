@@ -8,6 +8,7 @@ All your Gmail™ accounts in one sidebar, right inside Gmail, with live unread 
 
 - Every signed-in account at a glance, with its unread count
 - One click opens any account's Inbox, Starred, Sent, Drafts, Spam, Trash or your own labels, in the same tab
+- Choose which folders show under each account
 - Collapse the sidebar to a slim strip of avatars with unread badges
 - Drag accounts into the order you want, hide the ones you don't need, and give each one a name and color
 - Shows each account's profile picture (optional)
