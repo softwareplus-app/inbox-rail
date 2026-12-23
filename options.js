@@ -132,6 +132,10 @@ Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["
       $("folders").append(label);
     }
     photos = local.gasPhotos || {};
+    $("reset").onclick = () => {
+      if (!confirm("Reset all Inbox Rail settings? This clears your display names, colors, extra labels, account order and hidden accounts.")) return;
+      chrome.storage.sync.set({ gasSettings: DEFAULTS }, () => location.reload());
+    };
     detected = local.gasCache || local.gasDetected || [];
     renderAccounts();
   }
