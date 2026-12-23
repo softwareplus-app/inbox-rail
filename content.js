@@ -228,9 +228,13 @@
          }
          html > body > div > div.nH[style*="width"] { width: 100% !important; }
          /* Gmail pins its notification bar ("Conversation archived. Undo") to the
-            screen's bottom-left corner, which is under the sidebar. Move it right. */
-         html > body div[role="alert"] div.vh,
-         html > body div.b8 div.vh { translate: ${w}px 0 !important; }`
+            screen's bottom-left corner, which is under the sidebar. Move it right.
+            (In right-to-left languages it's on the right, so leave it there.) */
+         html > body div[role="alert"] div.vh:dir(ltr),
+         html > body div.b8 div.vh:dir(ltr) { translate: ${w}px 0 !important; }
+         /* With Chat and Meet turned off, Gmail's minimized menu is an icon strip
+            pinned to the screen's left edge, also under the sidebar. */
+         html > body div.aeN.bhZ:dir(ltr) { left: ${w}px !important; }`
       : "";
     if (host) {
       host.style.setProperty("display", settings.visible ? "block" : "none", "important");
