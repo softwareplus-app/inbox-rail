@@ -40,12 +40,14 @@
     width: 256,
     rail: false, // collapsed to avatars only
     badge: true, // total unread on the toolbar icon
+    photos: true, // profile pictures instead of letters, where known
     collapsed: {}, // email -> bool
     accounts: {}, // email -> { name, color, hidden, order, labels: [] }
   };
 
   let settings = structuredClone(DEFAULT_SETTINGS);
   let accounts = []; // [{ index, email, unread, labels: {} }]
+  let photos = {}; // email -> profile picture address
   let host, root, list;
   let manageMode = false;
   let dragEmail = null;
@@ -65,10 +67,11 @@
   async function loadState() {
     const [sync, local] = await Promise.all([
       chrome.storage.sync.get("gasSettings"),
-      chrome.storage.local.get("gasCache"),
+      chrome.storage.local.get(["gasCache", "gasPhotos"]),
     ]);
     settings = mergeSettings(sync.gasSettings);
     accounts = Array.isArray(local.gasCache) ? local.gasCache : [];
+    photos = local.gasPhotos || {};
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -79,6 +82,10 @@
     }
     if (area === "local" && changes.gasCache) {
       accounts = changes.gasCache.newValue || [];
+      render();
+    }
+    if (area === "local" && changes.gasPhotos) {
+      photos = changes.gasPhotos.newValue || {};
       render();
     }
   });
@@ -203,6 +210,85 @@
     poll({ force: true });
   }
 
+  // ---------- profile pictures ----------
+  // Gmail shows an account's picture on its account button (top right). For the
+  // open account, read it from the page. For the others, load their Gmail page in
+  // the background once and read the same button from its source. The button's
+  // label names the account's email address, so a picture is only ever used for
+  // the account it belongs to.
+  const PHOTO_RETRY_MS = 24 * 60 * 60 * 1000;
+
+  // The sharpest Google-hosted picture in a list of { src, srcset }. The button can
+  // also hold a decorative ring image from another address, which is skipped.
+  function pickPhoto(images) {
+    let best = null;
+    let bestScale = 0;
+    for (const { src, srcset } of images) {
+      for (const part of [src, ...(srcset || "").split(/,\s+/)]) {
+        const [address, scale] = (part || "").trim().split(/\s+/);
+        if (!/^https:\/\/[\w-]+\.googleusercontent\.com\//.test(address)) continue;
+        const n = parseFloat(scale) || 1;
+        if (n > bestScale) {
+          best = address;
+          bestScale = n;
+        }
+      }
+    }
+    return best;
+  }
+
+  async function savePhoto(email, address) {
+    const { gasPhotos = {} } = await chrome.storage.local.get("gasPhotos");
+    if (gasPhotos[email] === address) return;
+    gasPhotos[email] = address;
+    await chrome.storage.local.set({ gasPhotos });
+  }
+
+  async function detectPhoto() {
+    const button = document.querySelector('a[href^="https://accounts.google.com/SignOutOptions"]');
+    if (!button) return;
+    const email = ((button.getAttribute("aria-label") || "").match(/[^\s()<>'"]+@[^\s()<>'"]+/) || [])[0];
+    const address = pickPhoto(
+      [...button.querySelectorAll("img")].map((i) => ({ src: i.getAttribute("src"), srcset: i.getAttribute("srcset") }))
+    );
+    if (email && address) await savePhoto(email.toLowerCase(), address);
+  }
+
+  // Finds the picture in a Gmail page's source, where the button is HTML inside a
+  // script string (so quotes and symbols are escaped).
+  function photoFromSource(source, email) {
+    const html = source
+      .replace(/\\x([0-9a-f]{2})|\\u([0-9a-f]{4})/gi, (_, a, b) => String.fromCharCode(parseInt(a || b, 16)))
+      .replace(/\\(["'/])/g, "$1");
+    const button = (html.match(/<a\b[^>]*accounts\.google\.com\/SignOutOptions[^>]*>[\s\S]*?<\/a>/) || [])[0] || "";
+    const label = (button.match(/aria-label="([^"]*)"/) || [])[1] || "";
+    if (!label.toLowerCase().split(/[\s()]+/).includes(email)) return null;
+    const attr = (tag, name) => (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
+    return pickPhoto((button.match(/<img\b[^>]*>/g) || []).map((t) => ({ src: attr(t, "src"), srcset: attr(t, "srcset") })));
+  }
+
+  let fetchingPhotos = false;
+  async function fetchMissingPhotos() {
+    if (fetchingPhotos || !settings.photos || document.hidden) return;
+    fetchingPhotos = true;
+    try {
+      for (const a of orderedAccounts()) {
+        if (a.index === currentLocation().index) continue; // detectPhoto handles the open account
+        const { gasPhotos = {}, gasPhotoTried = {} } = await chrome.storage.local.get(["gasPhotos", "gasPhotoTried"]);
+        if (gasPhotos[a.email] || Date.now() - (gasPhotoTried[a.email] || 0) < PHOTO_RETRY_MS) continue;
+        gasPhotoTried[a.email] = Date.now(); // these pages are big: don't retry often, or from every tab
+        await chrome.storage.local.set({ gasPhotoTried });
+        try {
+          const r = await fetch(`https://mail.google.com/mail/u/${a.index}/`);
+          const address = r.ok && photoFromSource(await r.text(), a.email);
+          if (address) await savePhoto(a.email, address);
+        } catch (e) {} // signed out or offline: the letter stays
+      }
+    } finally {
+      fetchingPhotos = false;
+    }
+  }
+
   function detectDark() {
     if (!root) return;
     let lum = null;
@@ -304,7 +390,14 @@
 
   function avatar(a, s) {
     const letter = (s.name || a.email).trim().charAt(0) || "?";
-    return el("span", { class: "avatar", style: `background:${s.color || defaultColor(a.email)}` }, letter);
+    const node = el("span", { class: "avatar", style: `background:${s.color || defaultColor(a.email)}` }, letter);
+    if (settings.photos && photos[a.email]) {
+      // Sits on top of the letter, which shows again if the picture can't load.
+      const img = el("img", { alt: "", draggable: "false", referrerpolicy: "no-referrer", onerror: () => img.remove() });
+      img.src = photos[a.email];
+      node.append(img);
+    }
+    return node;
   }
 
   function makeDraggable(node, email) {
@@ -345,7 +438,7 @@
   // ---------- rendering ----------
   // Skips work when nothing visible has changed (counts arrive every minute).
   function signature() {
-    return JSON.stringify([accounts, settings.accounts, settings.collapsed, settings.rail, manageMode, location.pathname, location.hash]);
+    return JSON.stringify([accounts, photos, settings.photos, settings.accounts, settings.collapsed, settings.rail, manageMode, location.pathname, location.hash]);
   }
 
   function render(forceDraw) {
@@ -518,9 +611,11 @@
     .chev:hover { background: var(--hover-strong); }
     .chev.closed { transform: rotate(-90deg); }
     .avatar {
+      position: relative; overflow: hidden;
       width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center;
       color: #fff; font: 500 12px "Google Sans", Roboto, Arial, sans-serif; text-transform: uppercase;
     }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
     .acct-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/20px "Google Sans", Roboto, Arial, sans-serif; }
     .acct-head.current .acct-name { color: var(--accent); }
     .count { font-size: 12px; letter-spacing: .3px; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -653,6 +748,9 @@
     detectDark();
     setTimeout(detectDark, 1500);
     setTimeout(detectDark, 5000);
+    for (const ms of [1500, 5000, 12000]) setTimeout(detectPhoto, ms); // the button can load late
+    setTimeout(fetchMissingPhotos, 4000);
+    setInterval(fetchMissingPhotos, POLL_MS); // newly added or shown accounts
     setTimeout(detectInboxTabs, 3000);
     setTimeout(detectInboxTabs, 8000);
     setInterval(() => {

@@ -10,13 +10,14 @@ All your Gmail™ accounts in one sidebar, right inside Gmail, with live unread 
 - One click opens any account's Inbox, Starred, Sent, Drafts, Spam, Trash or your own labels, in the same tab
 - Collapse the sidebar to a slim strip of avatars with unread badges
 - Drag accounts into the order you want, hide the ones you don't need, and give each one a name and color
+- Shows each account's profile picture (optional)
 - Total unread on the toolbar icon
 - Follows Gmail's light or dark theme
 - Show or hide it with Alt+Shift+A
 
 ## Privacy
 
-Inbox Rail reads only each account's unread count, from Gmail's own unread feed (`mail.google.com/mail/u/N/feed/atom`), using the sign-in you already have. It doesn't read your emails, has no server, and sends nothing anywhere. Everything stays in Chrome's storage on your computer. Full policy: https://www.softwareplus.app/inbox-rail/privacy
+Inbox Rail reads each account's unread count, from Gmail's own unread feed (`mail.google.com/mail/u/N/feed/atom`), using the sign-in you already have, and the address of your profile picture, from the account button on its Gmail page. To find it, Inbox Rail loads that page once in the background and takes only the picture's address. The pictures load from Google. It doesn't read your emails, has no server, and sends nothing anywhere. Everything stays in Chrome's storage on your computer. Full policy: https://www.softwareplus.app/inbox-rail/privacy
 
 ## Run it from source
 

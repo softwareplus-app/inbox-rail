@@ -39,7 +39,8 @@
   .switch input:checked + span::after { transform: translateX(18px); }
   .acct { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
   .acct-top { display: flex; align-items: center; gap: 10px; }
-  .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; text-transform: uppercase; flex: none; }
+  .avatar { position: relative; overflow: hidden; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; text-transform: uppercase; flex: none; }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .email { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fields { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; align-items: center; margin-top: 12px; }
   input[type=text] { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: transparent; color: var(--fg); }
@@ -82,6 +83,10 @@
       <label class="switch"><input type="checkbox" id="badge"><span></span></label>
     </div>
     <div class="row">
+      <div>Profile pictures<small>Shown instead of the first letter. Turn off to show letters and your chosen colors.</small></div>
+      <label class="switch"><input type="checkbox" id="photos"><span></span></label>
+    </div>
+    <div class="row">
       <div>Keyboard shortcut<small>Show or hide the sidebar. Change it at chrome://extensions/shortcuts</small></div>
       <span class="muted">Alt+Shift+A</span>
     </div>
@@ -92,7 +97,7 @@
     <div id="accounts" class="muted">Open Gmail once so Inbox Rail can find your signed-in accounts.</div>
   </section>
 
-  <footer>Inbox Rail reads only your accounts' unread counts, from Gmail itself. Nothing leaves your browser.<br>Gmail is a trademark of Google LLC. Inbox Rail is not affiliated with Google.</footer>
+  <footer>Inbox Rail reads only your accounts' unread counts and profile pictures, from Gmail itself. Nothing leaves your browser.<br>Gmail is a trademark of Google LLC. Inbox Rail is not affiliated with Google.</footer>
 </main>
 <script src="options.js"></script>
 </body>

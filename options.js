@@ -1,7 +1,8 @@
-const DEFAULTS = { visible: true, mode: "docked", width: 256, rail: false, badge: true, collapsed: {}, accounts: {} };
+const DEFAULTS = { visible: true, mode: "docked", width: 256, rail: false, badge: true, photos: true, collapsed: {}, accounts: {} };
 const PALETTE = ["#1a73e8", "#d93025", "#188038", "#e37400", "#9334e6", "#007b83", "#c5221f", "#b06000"];
 let settings = structuredClone(DEFAULTS);
 let detected = [];
+let photos = {}; // email -> profile picture address, found by content.js
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,7 +54,7 @@ function renderAccounts() {
       </div>
       <div class="fields">
         <span>Display name</span><input type="text" data-a="name">
-        <span>Color</span><input type="color" data-a="color">
+        <span data-a="colorLabel">Color</span><input type="color" data-a="color">
         <span>Extra labels</span><input type="text" data-a="labels" placeholder="Comma separated, e.g. Clients, Receipts">
       </div>`;
     const q = (k) => card.querySelector(`[data-a="${k}"]`);
@@ -61,7 +62,18 @@ function renderAccounts() {
     const paint = () => {
       av.style.background = s.color || defaultColor(a.email);
       av.textContent = (s.name || a.email).charAt(0);
+      if (photo) av.append(photo);
+      // The color is only visible behind a letter, so don't offer it for a picture.
+      q("color").hidden = q("colorLabel").hidden = !!photo;
     };
+    let photo = null;
+    if (settings.photos !== false && photos[a.email]) {
+      photo = document.createElement("img");
+      photo.alt = "";
+      photo.referrerPolicy = "no-referrer";
+      photo.onerror = () => { photo = null; paint(); };
+      photo.src = photos[a.email];
+    }
     card.querySelector(".email").textContent = a.email;
     q("name").value = s.name || "";
     q("name").placeholder = a.email;
@@ -85,7 +97,7 @@ function renderAccounts() {
   }
 }
 
-Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["gasCache", "gasDetected"])]).then(
+Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["gasCache", "gasDetected", "gasPhotos"])]).then(
   ([sync, local]) => {
     settings = Object.assign(structuredClone(DEFAULTS), sync.gasSettings || {});
     if (settings.width < 200) settings.width = 200;
@@ -102,6 +114,9 @@ Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["
     };
     $("badge").checked = settings.badge !== false;
     $("badge").onchange = (e) => { settings.badge = e.target.checked; save(); };
+    $("photos").checked = settings.photos !== false;
+    $("photos").onchange = (e) => { settings.photos = e.target.checked; save(); renderAccounts(); };
+    photos = local.gasPhotos || {};
     detected = local.gasCache || local.gasDetected || [];
     renderAccounts();
   }
