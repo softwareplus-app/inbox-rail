@@ -14,13 +14,42 @@ function defaultColor(email) {
   return PALETTE[h % PALETTE.length];
 }
 
+// Chrome allows about 120 saves a minute and drops the rest, which typing or
+// dragging a slider can exceed. Save the first change at once, then at most
+// every SAVE_MS, always ending with the latest settings.
+const SAVE_MS = 600;
+const RETRY_MS = 5000;
+let unsaved = false;
+let saveTimer = null;
+
 function save() {
+  unsaved = true;
+  if (!saveTimer) writeSettings();
+}
+
+function writeSettings() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!unsaved) return;
+  unsaved = false;
+  saveTimer = setTimeout(writeSettings, SAVE_MS);
   chrome.storage.sync.set({ gasSettings: settings }, () => {
+    if (chrome.runtime.lastError) {
+      unsaved = true;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(writeSettings, RETRY_MS);
+      return;
+    }
     $("saved").style.opacity = 1;
     clearTimeout(save.t);
     save.t = setTimeout(() => ($("saved").style.opacity = 0), 1200);
   });
 }
+
+// Don't leave a change waiting when switching to another tab or closing this one.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) writeSettings();
+});
 
 const acct = (email) => (settings.accounts[email] = settings.accounts[email] || {});
 const ordered = () => [...detected].sort((a, b) => (acct(a.email).order ?? a.index) - (acct(b.email).order ?? b.index));
@@ -134,7 +163,10 @@ Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["
     photos = local.gasPhotos || {};
     $("reset").onclick = () => {
       if (!confirm("Reset all Inbox Rail settings? This clears your display names, colors, extra labels, account order and hidden accounts.")) return;
-      chrome.storage.sync.set({ gasSettings: DEFAULTS }, () => location.reload());
+      settings = structuredClone(DEFAULTS);
+      unsaved = false; // drop any change still waiting to be saved
+      clearTimeout(saveTimer);
+      chrome.storage.sync.set({ gasSettings: settings }, () => location.reload());
     };
     detected = local.gasCache || local.gasDetected || [];
     renderAccounts();
