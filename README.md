@@ -32,6 +32,7 @@ Inbox Rail reads only each account's unread count, from Gmail's own unread feed 
 | `manifest.json` | Extension setup and permissions |
 | `content.js` | The sidebar inside Gmail: layout, rendering, settings |
 | `feed.js` | Reads each account's unread count from Gmail's feed and caches it |
+| `leave.js` | Avoids a needless "Leave site?" warning when switching accounts |
 | `background.js` | Toolbar badge, keyboard shortcut, and a once-a-minute refresh |
 | `options.html`, `options.js` | The settings page |
 

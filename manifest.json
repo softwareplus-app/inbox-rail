@@ -20,6 +20,15 @@
         "https://mail.google.com/mail/*"
       ],
       "js": [
+        "leave.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://mail.google.com/mail/*"
+      ],
+      "js": [
         "feed.js",
         "content.js"
       ],

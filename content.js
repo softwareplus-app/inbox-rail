@@ -131,12 +131,18 @@
       return;
     }
     const url = `https://mail.google.com/mail/u/${account.index}/#${hash}`;
+    // Leave the page only once: a second attempt while a slow account is still
+    // opening can make Gmail show its "Leave site?" warning. So go directly only
+    // if the background worker didn't get the message.
+    const direct = () => window.location.assign(url);
+    GAS_LEAVE.switching(); // see leave.js
     try {
-      chrome.runtime.sendMessage({ type: "gas-go", url }, () => void chrome.runtime.lastError);
-    } catch (e) {}
-    setTimeout(() => {
-      if (currentLocation().index !== account.index) window.location.assign(url);
-    }, 400);
+      chrome.runtime.sendMessage({ type: "gas-go", url }, () => {
+        if (chrome.runtime.lastError) direct();
+      });
+    } catch (e) {
+      direct();
+    }
   }
 
   const PALETTE = ["#1a73e8", "#d93025", "#188038", "#e37400", "#9334e6", "#007b83", "#c5221f", "#b06000"];
