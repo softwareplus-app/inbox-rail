@@ -115,7 +115,7 @@
         const labels = (settings.accounts && settings.accounts[a.email] && settings.accounts[a.email].labels) || [];
         await Promise.all(
           labels.map(async (l) => {
-            const r = await fetchFeed(a.index, l);
+            const r = await fetchFeed(a.index, l.replace(/\//g, "-")); // the feed's form of a sublabel
             if (r && r.email === a.email) a.labels[l] = r.unread;
             else if (!(l in a.labels)) a.labels[l] = 0;
           })

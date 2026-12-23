@@ -45,12 +45,23 @@
   .avatar { position: relative; overflow: hidden; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; text-transform: uppercase; flex: none; }
   .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .email { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fields { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; align-items: center; margin-top: 12px; }
+  .fields { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-top: 12px; }
   input[type=text] { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: transparent; color: var(--fg); }
   input[type=color] { width: 44px; height: 30px; border: 1px solid var(--border); border-radius: 8px; padding: 2px; background: transparent; }
   button { padding: 6px 12px; border: 1px solid var(--border); background: transparent; color: var(--fg); border-radius: 16px; cursor: pointer; font: inherit; }
   button:hover { background: var(--accent-soft); }
   button:disabled { opacity: .35; cursor: default; background: transparent; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips:not(:empty) { margin-bottom: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--border); border-radius: 14px; max-width: 100%; }
+  .chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip button { width: 20px; height: 20px; padding: 0; border: 0; line-height: 1; flex: none; }
+  .dot { width: 12px; height: 12px; border-radius: 3px; flex: none; background: var(--muted); }
+  details summary { cursor: pointer; color: var(--accent); }
+  details input[type=text] { margin: 8px 0; }
+  .label-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .label-list label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+  .label-list input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); }
   .icon-btn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; }
   .muted { color: var(--muted); }
   #saved { color: var(--ok); margin-left: 8px; opacity: 0; transition: opacity .3s; }
@@ -113,7 +124,7 @@
     </div>
   </section>
 
-  <footer>Inbox Rail reads only your accounts' unread counts and profile pictures, from Gmail itself. Nothing leaves your browser.<br>Gmail is a trademark of Google LLC. Inbox Rail is not affiliated with Google.</footer>
+  <footer>Inbox Rail reads only your accounts' unread counts, profile pictures and label names, from Gmail itself. Nothing leaves your browser.<br>Gmail is a trademark of Google LLC. Inbox Rail is not affiliated with Google.</footer>
 </main>
 <script src="options.js"></script>
 </body>

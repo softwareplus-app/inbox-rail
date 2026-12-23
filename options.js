@@ -5,6 +5,8 @@ const FOLDERS = { starred: "Starred", imp: "Important", sent: "Sent", drafts: "D
 let settings = structuredClone(DEFAULTS);
 let detected = [];
 let photos = {}; // email -> profile picture address, found by content.js
+let labels = {}; // email -> [{ name, color }], found by content.js
+let labelEditors = [];
 
 const $ = (id) => document.getElementById(id);
 
@@ -65,11 +67,91 @@ function move(email, dir) {
   renderAccounts();
 }
 
+const make = (tag, props = {}, ...children) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+};
+
+// Same rules as in content.js: "Work/Invoices" is Invoices under Work, and
+// older settings may hold a typed form such as "work-invoices".
+const labelParts = (name) => name.split(/(?<!\s)\/(?!\s)/);
+const simple = (s) => s.toLowerCase().replace(/[/\s]/g, "-");
+
+// Picks an account's extra labels: the chosen ones, and a searchable list of the
+// account's own labels. Any other label can be typed in.
+function labelEditor(box, email, s) {
+  const chosen = make("div", { className: "chips" });
+  const search = make("input", { type: "text", placeholder: "Find a label, or type one to add" });
+  const list = make("div", { className: "label-list" });
+  box.append(chosen, make("details", {}, make("summary", { textContent: "Choose labels" }), search, list));
+
+  const known = () => labels[email] || [];
+  const find = (l) => known().find((k) => k.name === l) || known().find((k) => simple(k.name) === simple(l)) || { name: l, color: null };
+  const dot = (color) => {
+    const d = make("span", { className: "dot" });
+    if (color) d.style.background = color;
+    return d;
+  };
+  const set = (names) => {
+    s.labels = names;
+    save();
+    draw();
+  };
+
+  function draw() {
+    s.labels = [...new Set((s.labels || []).map((l) => find(l).name))];
+    chosen.replaceChildren(
+      ...s.labels.map((l) => {
+        const remove = make("button", { textContent: "×", title: "Remove " + l, onclick: () => set(s.labels.filter((x) => x !== l)) });
+        return make("span", { className: "chip" }, dot(find(l).color), make("span", { textContent: labelParts(l).join(" › ") }), remove);
+      })
+    );
+
+    const text = search.value.trim();
+    const key = (l) => labelParts(l.name).join("\u0001").toLowerCase();
+    const names = new Set(known().map((l) => l.name));
+    const rows = known()
+      .filter((l) => l.name.toLowerCase().includes(text.toLowerCase()))
+      .sort((a, b) => (key(a) < key(b) ? -1 : 1))
+      .map((l) => {
+        const parts = labelParts(l.name);
+        const nested = !text && parts.length > 1 && names.has(parts.slice(0, -1).join("/"));
+        const tick = make("input", { type: "checkbox", checked: s.labels.includes(l.name) });
+        tick.onchange = () => set(tick.checked ? [...s.labels, l.name] : s.labels.filter((x) => x !== l.name));
+        const row = make("label", { title: l.name }, tick, dot(l.color), nested ? parts[parts.length - 1] : parts.join(" › "));
+        if (nested) row.style.paddingLeft = (parts.length - 1) * 20 + "px";
+        return row;
+      });
+    if (text && !known().some((l) => simple(l.name) === simple(text)) && !s.labels.includes(text)) {
+      rows.push(make("button", { textContent: `Add “${text}”`, onclick: add }));
+    }
+    if (!rows.length) rows.push(make("span", { className: "muted", textContent: "Your labels appear here while Gmail is open. You can also type one." }));
+    const top = list.scrollTop;
+    list.replaceChildren(...rows);
+    list.scrollTop = top;
+  }
+
+  function add() {
+    const text = search.value.trim();
+    if (!text) return;
+    search.value = "";
+    set([...s.labels, text]);
+  }
+  search.oninput = draw;
+  search.onkeydown = (e) => {
+    if (e.key === "Enter") add();
+  };
+  draw();
+  return draw;
+}
+
 function renderAccounts() {
   const box = $("accounts");
   if (!detected.length) return;
   box.textContent = "";
   box.className = "";
+  labelEditors = [];
   const list = ordered();
   for (const [i, a] of list.entries()) {
     const s = acct(a.email);
@@ -86,7 +168,7 @@ function renderAccounts() {
       <div class="fields">
         <span>Display name</span><input type="text" data-a="name">
         <span data-a="colorLabel">Color</span><input type="color" data-a="color">
-        <span>Extra labels</span><input type="text" data-a="labels" placeholder="Comma separated, e.g. Clients, Receipts">
+        <span style="align-self: start">Extra labels</span><div data-a="labels"></div>
       </div>`;
     const q = (k) => card.querySelector(`[data-a="${k}"]`);
     const av = card.querySelector(".avatar");
@@ -109,7 +191,7 @@ function renderAccounts() {
     q("name").value = s.name || "";
     q("name").placeholder = a.email;
     q("color").value = s.color || defaultColor(a.email);
-    q("labels").value = (s.labels || []).join(", ");
+    labelEditors.push(labelEditor(q("labels"), a.email, s));
     q("shown").checked = !s.hidden;
     paint();
 
@@ -119,16 +201,12 @@ function renderAccounts() {
     q("down").onclick = () => move(a.email, 1);
     q("name").oninput = (e) => { s.name = e.target.value.trim(); paint(); save(); };
     q("color").oninput = (e) => { s.color = e.target.value; paint(); save(); };
-    q("labels").onchange = (e) => {
-      s.labels = e.target.value.split(",").map((x) => x.trim()).filter(Boolean);
-      save();
-    };
     q("shown").onchange = (e) => { s.hidden = !e.target.checked; save(); };
     box.append(card);
   }
 }
 
-Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["gasCache", "gasDetected", "gasPhotos"])]).then(
+Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["gasCache", "gasDetected", "gasPhotos", "gasLabels", "gasLabelsWanted"])]).then(
   ([sync, local]) => {
     settings = Object.assign(structuredClone(DEFAULTS), sync.gasSettings || {});
     if (settings.width < 200) settings.width = 200;
@@ -161,6 +239,14 @@ Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["
       $("folders").append(label);
     }
     photos = local.gasPhotos || {};
+    labels = local.gasLabels || {};
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !changes.gasLabels) return;
+      labels = changes.gasLabels.newValue || {};
+      labelEditors.forEach((draw) => draw());
+    });
+    // Ask an open Gmail tab for a fresh list of labels, at most every 10 minutes.
+    if (Date.now() - (local.gasLabelsWanted || 0) > 10 * 60 * 1000) chrome.storage.local.set({ gasLabelsWanted: Date.now() });
     $("reset").onclick = () => {
       if (!confirm("Reset all Inbox Rail settings? This clears your display names, colors, extra labels, account order and hidden accounts.")) return;
       settings = structuredClone(DEFAULTS);
