@@ -39,7 +39,7 @@ Gmail keeps your other accounts behind the profile menu, and opening each one us
 - **Unread total** on the toolbar icon.
 - **Light and dark.** Follows your Gmail theme.
 
-Unread counts refresh about once a minute while Gmail is open.
+Unread counts refresh about once a minute while Gmail is open, and when you return to a Gmail tab.
 
 ## Install
 
@@ -63,7 +63,7 @@ Inbox Rail has no server, no analytics and no ads. It sends none of your data to
 
 - **What it uses:** your account addresses, unread counts, profile picture addresses, and label names and colors. It gets them from Gmail, with the sign-in you already have.
 - **What it doesn't use:** your messages. The Gmail pages and feed it loads can include message details such as subject lines. Inbox Rail ignores them and never stores or shows them. It never sees your password.
-- **Where it's kept:** in Chrome's extension storage on your device. If you use Chrome sync, your sidebar settings can sync through your own Google account.
+- **Where it's kept:** in Chrome's extension storage on your device. If you use Chrome sync, your sidebar settings can sync through your own Google account. They include the account addresses they apply to and the labels you chose. Unread counts and picture addresses don't sync.
 - **Where it runs:** only on `mail.google.com`.
 
 The source code is here for anyone to inspect. Read the [full privacy policy](https://www.softwareplus.app/inbox-rail/privacy).
