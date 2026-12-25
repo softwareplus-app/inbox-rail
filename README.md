@@ -45,7 +45,7 @@ No build step and no dependencies: plain JavaScript.
 
 ## Contributing
 
-Suggestions and fixes are welcome. Open an issue, or fork the repo and send a pull request. Please test your change with **Load unpacked** before sending it.
+Suggestions and fixes are welcome. Open an issue, or fork the repo and send a pull request. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: pull requests need your agreement to its terms before they can be merged.
 
 Only the maintainer publishes to the Chrome Web Store, so a merged change reaches users with the next store release.
 
@@ -58,6 +58,6 @@ Inbox Rail is source-available under the [Inbox Rail Source-Available License](L
 - **Yours to adjust.** You can change it for your own private or internal use, and send improvements back here.
 - **Not for redistribution.** Selling it, republishing it, or putting it or a modified version on an extension store needs written permission from SoftwarePlus Tech Inc.
 
-This is a summary; the [LICENSE](LICENSE) file is what applies. Earlier versions keep the license they were released under.
+This is a summary; the [LICENSE](LICENSE) file is what applies. Some portions also carry their own notices, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Gmail is a trademark of Google LLC. Inbox Rail is an independent project and is not affiliated with or endorsed by Google.
