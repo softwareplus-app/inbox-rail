@@ -1,21 +1,70 @@
-MIT License
+Inbox Rail Source-Available License
+Version 1.0
 
-Copyright (c) 2026 SoftwarePlus Tech
+Copyright (c) 2026 SoftwarePlus Tech Inc.
+All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. PERMITTED USE
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Permission is granted, free of charge, to any individual
+or organization to:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+- View, inspect, and audit the source code.
+- Install and use the software for personal or internal
+  business purposes.
+- Modify the software for private, internal use.
+- Submit improvements and bug fixes to the original
+  project.
+
+2. RESTRICTIONS
+
+Without prior written permission from SoftwarePlus Tech
+Inc., you may not:
+
+- Sell, license, sublicense, rent, or lease the software.
+- Publish, distribute, or redistribute the software or
+  modified versions, whether free or paid.
+- Rebrand or republish the software under another name.
+- Publish the software or modified versions on any
+  browser extension marketplace.
+- Incorporate the software or substantial portions of
+  its code into competing products or services.
+- Remove or alter copyright and license notices.
+
+These restrictions do not prohibit activities expressly
+permitted by the applicable hosting platform's terms
+of service or by applicable law.
+
+3. OWNERSHIP
+
+SoftwarePlus Tech Inc. retains all rights, title, and
+interest in its original software, source code, branding,
+and associated intellectual property.
+
+No trademark rights are granted under this license.
+
+4. TERMINATION
+
+Permission under this license automatically terminates
+upon violation of its terms.
+
+5. PREVIOUS VERSIONS
+
+This license does not revoke or restrict rights granted
+under previous licenses for previously released versions.
+
+6. DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM
+THE SOFTWARE OR ITS USE, TO THE EXTENT PERMITTED BY LAW.
+
+7. CONTACT
+
+For commercial licensing or redistribution permission,
+visit https://www.softwareplus.app
