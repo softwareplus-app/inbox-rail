@@ -37,15 +37,31 @@
   .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
   .switch input:checked + span { background: var(--accent); }
   .switch input:checked + span::after { transform: translateX(18px); }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+  .checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .checks input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
   .acct { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
   .acct-top { display: flex; align-items: center; gap: 10px; }
-  .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; text-transform: uppercase; flex: none; }
+  .avatar { position: relative; overflow: hidden; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; text-transform: uppercase; flex: none; }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .email { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fields { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; align-items: center; margin-top: 12px; }
+  .fields { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-top: 12px; }
   input[type=text] { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: transparent; color: var(--fg); }
   input[type=color] { width: 44px; height: 30px; border: 1px solid var(--border); border-radius: 8px; padding: 2px; background: transparent; }
   button { padding: 6px 12px; border: 1px solid var(--border); background: transparent; color: var(--fg); border-radius: 16px; cursor: pointer; font: inherit; }
   button:hover { background: var(--accent-soft); }
+  button:disabled { opacity: .35; cursor: default; background: transparent; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips:not(:empty) { margin-bottom: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--border); border-radius: 14px; max-width: 100%; }
+  .chip span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip button { width: 20px; height: 20px; padding: 0; border: 0; line-height: 1; flex: none; }
+  .dot { width: 12px; height: 12px; border-radius: 3px; flex: none; background: var(--muted); }
+  details summary { cursor: pointer; color: var(--accent); }
+  details input[type=text] { margin: 8px 0; }
+  .label-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .label-list label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+  .label-list input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); }
   .icon-btn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; }
   .muted { color: var(--muted); }
   #saved { color: var(--ok); margin-left: 8px; opacity: 0; transition: opacity .3s; }
@@ -81,9 +97,19 @@
       <label class="switch"><input type="checkbox" id="badge"><span></span></label>
     </div>
     <div class="row">
+      <div>Profile pictures<small>Shown instead of the first letter. Turn off to show letters and your chosen colors.</small></div>
+      <label class="switch"><input type="checkbox" id="photos"><span></span></label>
+    </div>
+    <div class="row">
       <div>Keyboard shortcut<small>Show or hide the sidebar. Change it at chrome://extensions/shortcuts</small></div>
       <span class="muted">Alt+Shift+A</span>
     </div>
+  </section>
+
+  <section>
+    <h2>Folders</h2>
+    <p class="sub" style="margin: -8px 0 14px">Choose which folders show under each account. Inbox always shows.</p>
+    <div id="folders" class="checks"></div>
   </section>
 
   <section>
@@ -91,7 +117,14 @@
     <div id="accounts" class="muted">Open Gmail once so Inbox Rail can find your signed-in accounts.</div>
   </section>
 
-  <footer>Inbox Rail reads only your accounts' unread counts, from Gmail itself. Nothing leaves your browser.<br>Gmail is a trademark of Google LLC. Inbox Rail is not affiliated with Google.</footer>
+  <section>
+    <div class="row">
+      <div>Reset settings<small>Puts everything on this page back to how it was at first. You stay signed in to your accounts.</small></div>
+      <button id="reset">Reset to defaults</button>
+    </div>
+  </section>
+
+  <footer>Inbox Rail reads only your accounts' unread counts, profile pictures and label names, from Gmail itself. Nothing leaves your browser.<br>Gmail is a trademark of Google LLC. Inbox Rail is not affiliated with Google.</footer>
 </main>
 <script src="options.js"></script>
 </body>

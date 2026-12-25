@@ -38,10 +38,11 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.gasCache || changes.gasSettings) updateBadge();
 });
 
-chrome.runtime.onMessage.addListener((msg, sender) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg) return;
   if (msg.type === "gas-options") chrome.runtime.openOptionsPage();
   if (msg.type === "gas-go" && sender.tab && /^https:\/\/mail\.google\.com\/mail\/u\/\d+\//.test(msg.url)) {
+    sendResponse(true); // tells content.js not to open the page itself
     chrome.tabs.update(sender.tab.id, { url: msg.url });
   }
 });

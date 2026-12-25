@@ -40,12 +40,16 @@
     width: 256,
     rail: false, // collapsed to avatars only
     badge: true, // total unread on the toolbar icon
+    photos: true, // profile pictures instead of letters, where known
+    hiddenFolders: {}, // folder key -> true (Inbox always shows)
     collapsed: {}, // email -> bool
     accounts: {}, // email -> { name, color, hidden, order, labels: [] }
   };
 
   let settings = structuredClone(DEFAULT_SETTINGS);
   let accounts = []; // [{ index, email, unread, labels: {} }]
+  let photos = {}; // email -> profile picture address
+  let labels = {}; // email -> [{ name, color }], the account's own labels
   let host, root, list;
   let manageMode = false;
   let dragEmail = null;
@@ -65,10 +69,12 @@
   async function loadState() {
     const [sync, local] = await Promise.all([
       chrome.storage.sync.get("gasSettings"),
-      chrome.storage.local.get("gasCache"),
+      chrome.storage.local.get(["gasCache", "gasPhotos", "gasLabels"]),
     ]);
     settings = mergeSettings(sync.gasSettings);
     accounts = Array.isArray(local.gasCache) ? local.gasCache : [];
+    photos = local.gasPhotos || {};
+    labels = local.gasLabels || {};
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -80,6 +86,18 @@
     if (area === "local" && changes.gasCache) {
       accounts = changes.gasCache.newValue || [];
       render();
+    }
+    if (area === "local" && changes.gasPhotos) {
+      photos = changes.gasPhotos.newValue || {};
+      render();
+    }
+    if (area === "local" && changes.gasLabels) {
+      labels = changes.gasLabels.newValue || {};
+      render();
+    }
+    if (area === "local" && changes.gasLabelsWanted) {
+      detectLabels();
+      readAccountPages({ background: true });
     }
   });
 
@@ -116,13 +134,20 @@
     const m = location.pathname.match(/\/mail\/u\/(\d+)/);
     const index = m ? parseInt(m[1], 10) : 0;
     const hash = decodeURIComponent((location.hash || "#inbox").slice(1).split("/").slice(0, 2).join("/"));
-    return { index, hash, base: hash.split("/")[0] };
+    const full = decodeURIComponent((location.hash || "#inbox").slice(1).replace(/\+/g, " "));
+    return { index, hash, full, base: hash.split("/")[0] };
   }
 
   function isActive(account, hash) {
     const cur = currentLocation();
-    if (cur.index !== account.index) return false;
-    return hash.startsWith("label/") ? cur.hash === hash : cur.base === hash;
+    return cur.index === account.index && cur.base === hash;
+  }
+
+  // Also while reading a message or a further page in that label, but not in a sublabel.
+  function isLabelActive(account, name) {
+    const cur = currentLocation();
+    if (cur.index !== account.index || !cur.full.startsWith("label/" + name)) return false;
+    return /^(\/(p\d+|[A-Za-z0-9]{16,}))*$/.test(cur.full.slice(6 + name.length).split("?")[0]);
   }
 
   function go(account, hash) {
@@ -131,12 +156,18 @@
       return;
     }
     const url = `https://mail.google.com/mail/u/${account.index}/#${hash}`;
+    // Leave the page only once: a second attempt while a slow account is still
+    // opening can make Gmail show its "Leave site?" warning. So go directly only
+    // if the background worker didn't get the message.
+    const direct = () => window.location.assign(url);
+    GAS_LEAVE.switching(); // see leave.js
     try {
-      chrome.runtime.sendMessage({ type: "gas-go", url }, () => void chrome.runtime.lastError);
-    } catch (e) {}
-    setTimeout(() => {
-      if (currentLocation().index !== account.index) window.location.assign(url);
-    }, 400);
+      chrome.runtime.sendMessage({ type: "gas-go", url }, () => {
+        if (chrome.runtime.lastError) direct();
+      });
+    } catch (e) {
+      direct();
+    }
   }
 
   const PALETTE = ["#1a73e8", "#d93025", "#188038", "#e37400", "#9334e6", "#007b83", "#c5221f", "#b06000"];
@@ -197,6 +228,165 @@
     poll({ force: true });
   }
 
+  // ---------- profile pictures ----------
+  // Gmail shows an account's picture on its account button (top right). For the
+  // open account, read it from the page. For the others, load their Gmail page in
+  // the background once and read the same button from its source. The button's
+  // label names the account's email address, so a picture is only ever used for
+  // the account it belongs to.
+  const PAGE_RETRY_MS = 24 * 60 * 60 * 1000;
+
+  // The sharpest Google-hosted picture in a list of { src, srcset }. The button can
+  // also hold a decorative ring image from another address, which is skipped.
+  function pickPhoto(images) {
+    let best = null;
+    let bestScale = 0;
+    for (const { src, srcset } of images) {
+      for (const part of [src, ...(srcset || "").split(/,\s+/)]) {
+        const [address, scale] = (part || "").trim().split(/\s+/);
+        if (!/^https:\/\/[\w-]+\.googleusercontent\.com\//.test(address)) continue;
+        const n = parseFloat(scale) || 1;
+        if (n > bestScale) {
+          best = address;
+          bestScale = n;
+        }
+      }
+    }
+    return best;
+  }
+
+  async function savePhoto(email, address) {
+    const { gasPhotos = {} } = await chrome.storage.local.get("gasPhotos");
+    if (gasPhotos[email] === address) return;
+    gasPhotos[email] = address;
+    await chrome.storage.local.set({ gasPhotos });
+  }
+
+  const accountButton = () => document.querySelector('a[href^="https://accounts.google.com/SignOutOptions"]');
+  function openEmail() {
+    const label = (accountButton() && accountButton().getAttribute("aria-label")) || "";
+    return ((label.match(/[^\s()<>'"]+@[^\s()<>'"]+/) || [])[0] || "").toLowerCase();
+  }
+
+  async function detectPhoto() {
+    const button = accountButton();
+    const email = openEmail();
+    if (!email) return;
+    const address = pickPhoto(
+      [...button.querySelectorAll("img")].map((i) => ({ src: i.getAttribute("src"), srcset: i.getAttribute("srcset") }))
+    );
+    if (address) await savePhoto(email, address);
+  }
+
+  // The account button in a Gmail page's source, where it is HTML inside a script
+  // string (so quotes and symbols are escaped). Null if it's for another account.
+  function buttonFromSource(source, email) {
+    const html = source
+      .replace(/\\x([0-9a-f]{2})|\\u([0-9a-f]{4})/gi, (_, a, b) => String.fromCharCode(parseInt(a || b, 16)))
+      .replace(/\\(["'/])/g, "$1");
+    const button = (html.match(/<a\b[^>]*accounts\.google\.com\/SignOutOptions[^>]*>[\s\S]*?<\/a>/) || [])[0] || "";
+    const label = (button.match(/aria-label="([^"]*)"/) || [])[1] || "";
+    return label.toLowerCase().split(/[\s()]+/).includes(email) ? button : null;
+  }
+
+  function photoFromButton(button) {
+    const attr = (tag, name) => (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
+    return pickPhoto((button.match(/<img\b[^>]*>/g) || []).map((t) => ({ src: attr(t, "src"), srcset: attr(t, "srcset") })));
+  }
+
+  // ---------- labels ----------
+  // The account's own labels as [{ name, color }], from a Gmail page's source. Each
+  // is [["^x_12","Parent/Child", ...]] there, with [text color, label color] as the
+  // 13th value after the name if the label has a color.
+  function labelsFromSource(source) {
+    const CONTROL = { n: "\n", t: "\t", r: "\r" };
+    const text = source.replace(/\\(?:x([0-9a-f]{2})|u([0-9a-f]{4})|([\s\S]))/gi, (_, x, u, c) =>
+      x || u ? String.fromCharCode(parseInt(x || u, 16)) : CONTROL[c] || c
+    );
+    const found = new Map();
+    const entry = /\[\["\^x_[^"\\]+",("(?:[^"\\]|\\.)*"),((?:null,|-?\d+,|\[[\d,]*\],|"[^"]*",){13})/g;
+    for (const [, quoted, values] of text.matchAll(entry)) {
+      try {
+        const colors = values.match(/null|-?\d+|\[[\d,]*\]|"[^"]*"/g)[12].match(/^\[(\d+),(\d+)\]$/);
+        found.set(JSON.parse(quoted), colors ? "#" + (+colors[2]).toString(16).padStart(6, "0") : null);
+      } catch (e) {}
+    }
+    return [...found].map(([name, color]) => ({ name, color }));
+  }
+
+  const labelHash = (name) => "label/" + name.split("/").map((p) => encodeURIComponent(p).replace(/%20/g, "+")).join("/");
+  // "Work/Invoices" is Invoices under Work. A slash with spaces around it is part of the name.
+  const labelParts = (name) => name.split(/(?<!\s)\/(?!\s)/);
+
+  // Finds a chosen label among the account's real ones. Older settings may hold a
+  // typed form such as "work-invoices".
+  function findLabel(email, typed) {
+    const simple = (s) => s.toLowerCase().replace(/[/\s]/g, "-");
+    const known = labels[email] || [];
+    return known.find((l) => l.name === typed) || known.find((l) => simple(l.name) === simple(typed)) || { name: typed, color: null };
+  }
+
+  // The open account's labels, from Gmail's menu. It doesn't include labels hidden
+  // there, so only add to and update what is already known.
+  async function detectLabels() {
+    const email = openEmail();
+    if (!email) return;
+    const seen = [...document.querySelectorAll('.aim a[href*="#label/"]')].map((link) => {
+      const icon = link.closest(".aim").querySelector(".qj");
+      const rgb = ((icon && icon.style.backgroundColor) || "").match(/\d+/g);
+      return {
+        name: decodeURIComponent(link.getAttribute("href").split("#label/")[1].replace(/\+/g, " ")),
+        color: rgb && rgb.length === 3 ? "#" + rgb.map((n) => (+n).toString(16).padStart(2, "0")).join("") : null,
+      };
+    });
+    if (!seen.length) return;
+    const { gasLabels = {} } = await chrome.storage.local.get("gasLabels");
+    const merged = new Map((gasLabels[email] || []).map((l) => [l.name, l]));
+    for (const l of seen) merged.set(l.name, l);
+    await saveLabels(email, [...merged.values()]);
+  }
+
+  async function saveLabels(email, list) {
+    const { gasLabels = {} } = await chrome.storage.local.get("gasLabels");
+    if (JSON.stringify(gasLabels[email]) === JSON.stringify(list)) return;
+    gasLabels[email] = list;
+    await chrome.storage.local.set({ gasLabels });
+  }
+
+  // ---------- reading the other accounts' pages ----------
+  // Loads an account's Gmail page in the background when its picture is missing, or
+  // when its labels are needed (the settings page asks for a fresh list). These
+  // pages are big, so tabs take turns and don't repeat each other's work.
+  function readAccountPages({ background = false } = {}) {
+    if (document.hidden && !background) return;
+    return navigator.locks.request("gas-account-pages", async () => {
+      for (const a of orderedAccounts()) {
+        if (a.index === currentLocation().index) continue; // read from the page itself
+        const local = await chrome.storage.local.get(["gasPhotos", "gasLabelsAt", "gasLabelsWanted", "gasPageTried"]);
+        const { gasPhotos = {}, gasLabelsAt = {}, gasLabelsWanted = 0, gasPageTried = {} } = local;
+        const tried = gasPageTried[a.email] || 0;
+        const labelsAt = gasLabelsAt[a.email] || 0;
+        const asked = gasLabelsWanted > Math.max(labelsAt, tried);
+        const missing = (settings.photos && !gasPhotos[a.email]) || (!labelsAt && (accountSettings(a.email).labels || []).length);
+        if (!asked && !(missing && Date.now() - tried > PAGE_RETRY_MS)) continue;
+        gasPageTried[a.email] = Date.now();
+        await chrome.storage.local.set({ gasPageTried });
+        try {
+          const r = await fetch(`https://mail.google.com/mail/u/${a.index}/`);
+          const source = r.ok ? await r.text() : "";
+          const button = buttonFromSource(source, a.email);
+          if (!button) continue;
+          const address = photoFromButton(button);
+          if (address) await savePhoto(a.email, address);
+          const list = labelsFromSource(source);
+          if (list.length) await saveLabels(a.email, list);
+          gasLabelsAt[a.email] = Date.now();
+          await chrome.storage.local.set({ gasLabelsAt });
+        } catch (e) {} // signed out or offline: keep what we have
+      }
+    });
+  }
+
   function detectDark() {
     if (!root) return;
     let lum = null;
@@ -228,9 +418,13 @@
          }
          html > body > div > div.nH[style*="width"] { width: 100% !important; }
          /* Gmail pins its notification bar ("Conversation archived. Undo") to the
-            screen's bottom-left corner, which is under the sidebar. Move it right. */
-         html > body div[role="alert"] div.vh,
-         html > body div.b8 div.vh { translate: ${w}px 0 !important; }`
+            screen's bottom-left corner, which is under the sidebar. Move it right.
+            (In right-to-left languages it's on the right, so leave it there.) */
+         html > body div[role="alert"] div.vh:dir(ltr),
+         html > body div.b8 div.vh:dir(ltr) { translate: ${w}px 0 !important; }
+         /* With Chat and Meet turned off, Gmail's minimized menu is an icon strip
+            pinned to the screen's left edge, also under the sidebar. */
+         html > body div.aeN.bhZ:dir(ltr) { left: ${w}px !important; }`
       : "";
     if (host) {
       host.style.setProperty("display", settings.visible ? "block" : "none", "important");
@@ -294,7 +488,14 @@
 
   function avatar(a, s) {
     const letter = (s.name || a.email).trim().charAt(0) || "?";
-    return el("span", { class: "avatar", style: `background:${s.color || defaultColor(a.email)}` }, letter);
+    const node = el("span", { class: "avatar", style: `background:${s.color || defaultColor(a.email)}` }, letter);
+    if (settings.photos && photos[a.email]) {
+      // Sits on top of the letter, which shows again if the picture can't load.
+      const img = el("img", { alt: "", draggable: "false", referrerpolicy: "no-referrer", onerror: () => img.remove() });
+      img.src = photos[a.email];
+      node.append(img);
+    }
+    return node;
   }
 
   function makeDraggable(node, email) {
@@ -335,7 +536,7 @@
   // ---------- rendering ----------
   // Skips work when nothing visible has changed (counts arrive every minute).
   function signature() {
-    return JSON.stringify([accounts, settings.accounts, settings.collapsed, settings.rail, manageMode, location.pathname, location.hash]);
+    return JSON.stringify([accounts, photos, labels, settings.photos, settings.hiddenFolders, settings.accounts, settings.collapsed, settings.rail, manageMode, location.pathname, location.hash]);
   }
 
   function render(forceDraw) {
@@ -445,25 +646,38 @@
       if (!open) continue;
 
       const group = el("div", { class: "group" });
-      const addItem = (hash, iconName, label, n) =>
+      const addItem = (hash, iconName, label, n, { active = isActive(a, hash), color, title = "" } = {}) => {
+        const image = icon(iconName);
+        if (color) image.style.fill = color;
         group.append(
           el(
             "div",
             {
-              class: "item" + (isActive(a, hash) ? " active" : "") + (n ? " unread" : ""),
+              class: "item" + (active ? " active" : "") + (n ? " unread" : ""),
               role: "button",
+              title,
               onclick: (ev) => {
                 ev.stopPropagation();
                 go(a, hash);
               },
             },
-            icon(iconName),
-            el("span", { class: "label-name" }, label),
+            image,
+            label instanceof Node ? label : el("span", { class: "label-name" }, label),
             n ? el("span", { class: "count" }, fmt(n)) : null
           )
         );
-      for (const f of FOLDERS) addItem(f.hash, f.icon, f.name, f.key === "inbox" ? a.unread : 0);
-      for (const l of s.labels || []) addItem("label/" + l.replace(/ /g, "+"), "label", l, (a.labels || {})[l] || 0);
+      };
+      const folders = FOLDERS.filter((f) => f.key === "inbox" || !settings.hiddenFolders[f.key]);
+      for (const f of folders) addItem(f.hash, f.icon, f.name, f.key === "inbox" ? a.unread : 0);
+      for (const l of s.labels || []) {
+        const { name, color } = findLabel(a.email, l);
+        const parts = labelParts(name);
+        const leaf = parts.pop();
+        const text = parts.length
+          ? el("span", { class: "label-name sub" }, el("span", { class: "parent" }, parts.join(" › ") + " ›"), el("span", { class: "leaf" }, leaf))
+          : leaf;
+        addItem(labelHash(name), "label", text, (a.labels || {})[l] || 0, { active: isLabelActive(a, name), color, title: name });
+      }
       frag.append(group);
     }
   }
@@ -508,9 +722,11 @@
     .chev:hover { background: var(--hover-strong); }
     .chev.closed { transform: rotate(-90deg); }
     .avatar {
+      position: relative; overflow: hidden;
       width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center;
       color: #fff; font: 500 12px "Google Sans", Roboto, Arial, sans-serif; text-transform: uppercase;
     }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
     .acct-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/20px "Google Sans", Roboto, Arial, sans-serif; }
     .acct-head.current .acct-name { color: var(--accent); }
     .count { font-size: 12px; letter-spacing: .3px; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -525,6 +741,10 @@
     .item.active { background: var(--active); color: var(--active-fg); font-weight: 700; }
     .item.active .icon { fill: var(--active-fg); }
     .label-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .label-name.sub { display: flex; gap: 4px; }
+    .sub .parent, .sub .leaf { overflow: hidden; text-overflow: ellipsis; }
+    .sub .parent { flex: 0 100 auto; color: var(--muted); font-weight: 400; }
+    .sub .leaf { flex: 0 1 auto; }
     .hint { padding: 4px 20px 8px; font-size: 12px; color: var(--muted); }
     .manage-row {
       display: flex; align-items: center; gap: 12px; height: 40px; margin-right: 12px;
@@ -643,6 +863,12 @@
     detectDark();
     setTimeout(detectDark, 1500);
     setTimeout(detectDark, 5000);
+    for (const ms of [1500, 5000, 12000]) {
+      setTimeout(detectPhoto, ms); // the button and menu can load late
+      setTimeout(detectLabels, ms);
+    }
+    setTimeout(readAccountPages, 4000);
+    setInterval(readAccountPages, POLL_MS); // newly added or shown accounts
     setTimeout(detectInboxTabs, 3000);
     setTimeout(detectInboxTabs, 8000);
     setInterval(() => {
