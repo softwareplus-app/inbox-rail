@@ -1,47 +1,118 @@
-# Inbox Rail
+<div align="center">
 
-All your Gmail™ accounts in one sidebar, right inside Gmail, with live unread counts and one-click switching.
+<a href="https://www.softwareplus.app/inbox-rail"><img src="docs/images/logo.svg" width="112" height="112" alt="Inbox Rail logo"></a>
 
-[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/mlpmaendkagjoeengojofalkgbpkpbmg)
+<strong>Inbox Rail</strong>
 
-Inbox Rail is free for personal and business use. It is source-available: anyone can read the code here and see exactly what it does. See the [license](LICENSE).
+# All your Gmail accounts. One tab.
+
+Inbox Rail is a free Chrome extension that adds a Gmail sidebar for multiple Gmail accounts.<br>See every unread count and switch inboxes with one click.
+
+<a href="https://chromewebstore.google.com/detail/inbox-rail/mlpmaendkagjoeengojofalkgbpkpbmg"><img src="docs/images/add-to-chrome.svg" height="56" alt="Add to Chrome, it's free"></a>
+
+[Website and demo](https://www.softwareplus.app/inbox-rail) · [Privacy policy](https://www.softwareplus.app/inbox-rail/privacy) · [License](LICENSE)
+
+<br>
+
+<img src="docs/images/sidebar.jpg" alt="Inbox Rail sidebar in Gmail showing five accounts, each with its own inbox and unread count">
+
+</div>
+
+## Why Inbox Rail
+
+Gmail keeps your other accounts behind the profile menu, and opening each one usually means another tab. Inbox Rail is a Gmail account switcher that stays in view: every account sits in a sidebar beside your mail, and clicking one opens it in the same tab. Your inboxes stay separate, and nothing is forwarded or merged.
+
+<p align="center">
+<img src="docs/images/switch-accounts.jpg" width="49%" alt="Switching to the Work Gmail account from the sidebar with one click">
+<img src="docs/images/avatar-strip.jpg" width="49%" alt="Sidebar collapsed to a strip of account avatars with unread badges">
+</p>
+
+<sub>Images show sample accounts and mail.</sub>
 
 ## Features
 
-- Every signed-in account at a glance, with its unread count
-- One click opens any account's Inbox, Starred, Sent, Drafts, Spam, Trash or your own labels, in the same tab
-- Choose which folders show under each account
-- Collapse the sidebar to a slim strip of avatars with unread badges
-- Drag accounts into the order you want, hide the ones you don't need, and give each one a name and color
-- Shows each account's profile picture (optional)
-- Pick your own labels from a list, shown with their Gmail colors
-- Total unread on the toolbar icon
-- Follows Gmail's light or dark theme
-- Show or hide it with Alt+Shift+A
+- **Every account in view.** Up to 10 signed-in Gmail accounts, each with its unread count.
+- **One-click switching.** Open any account's Inbox, Starred, Sent, Drafts or other folders in the same tab.
+- **Your labels.** Add the labels you use, with their Gmail colors and unread counts.
+- **Compact mode.** Collapse the sidebar to a strip of avatars with unread badges.
+- **Your layout.** Drag accounts into order, hide the ones you don't need, and give each a name and color.
+- **Unread total** on the toolbar icon.
+- **Light and dark.** Follows your Gmail theme.
+
+Unread counts refresh about once a minute while Gmail is open.
+
+## Install
+
+1. Open [Inbox Rail in the Chrome Web Store](https://chromewebstore.google.com/detail/inbox-rail/mlpmaendkagjoeengojofalkgbpkpbmg) and click **Add to Chrome**.
+2. Open or reload [Gmail](https://mail.google.com). Your signed-in accounts appear in the sidebar.
+3. To add another, click **Add account** at the bottom of the sidebar and sign in.
+
+All accounts need to be signed in to the same Chrome profile.
+
+## Keyboard shortcut
+
+| Action | Windows, Linux, ChromeOS | Mac |
+| --- | --- | --- |
+| Show or hide the sidebar | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> | <kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> |
+
+You can change it at `chrome://extensions/shortcuts`. Clicking the toolbar icon does the same thing.
 
 ## Privacy
 
-Inbox Rail reads each account's unread count, from Gmail's own unread feed (`mail.google.com/mail/u/N/feed/atom`), using the sign-in you already have, and the address of your profile picture and your label names and colors, from the account's Gmail page. Inbox Rail loads that page in the background the first time and when you open its settings, and takes only those. The pictures load from Google. It doesn't read your emails, has no server, and sends nothing anywhere. Everything stays in Chrome's storage on your computer. Full policy: https://www.softwareplus.app/inbox-rail/privacy
+Inbox Rail has no server, no analytics and no ads. It sends none of your data to us or to anyone else.
 
-## Run it from source
+- **What it uses:** your account addresses, unread counts, profile picture addresses, and label names and colors. It gets them from Gmail, with the sign-in you already have.
+- **What it doesn't use:** your messages. The Gmail pages and feed it loads can include message details such as subject lines. Inbox Rail ignores them and never stores or shows them. It never sees your password.
+- **Where it's kept:** in Chrome's extension storage on your device. If you use Chrome sync, your sidebar settings can sync through your own Google account.
+- **Where it runs:** only on `mail.google.com`.
+
+The source code is here for anyone to inspect. Read the [full privacy policy](https://www.softwareplus.app/inbox-rail/privacy).
+
+## FAQ
+
+**Is it free?**<br>
+Yes, for personal and business use. There is no subscription and no Inbox Rail account.
+
+**Does it merge my inboxes?**<br>
+No. Each account keeps its own mail, folders and labels. Inbox Rail only switches between them.
+
+**Why don't I see one of my accounts?**<br>
+It may be signed in to a different Chrome profile, signed out, or hidden. Use **Add account** to sign in, or the eye icon at the top of the sidebar to choose which accounts show.
+
+**Why does the unread count differ from my total unread mail?**<br>
+If your inbox uses category tabs such as Promotions and Social, Inbox Rail counts only the Primary tab, as Gmail does. It starts doing this once you've opened that account's inbox.
+
+**Does it work on phones?**<br>
+No. It's an extension for Chrome on a computer.
+
+## For developers
+
+Inbox Rail is plain JavaScript with no dependencies and no build step.
+
+<details>
+<summary>Run it from source</summary>
 
 1. Download or clone this repository.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose this folder.
-4. Sign into all your Gmail accounts in one Chrome profile, then open Gmail.
+4. Open Gmail.
 
-## How it's built
+</details>
+
+<details>
+<summary>How it's built</summary>
 
 | File | What it does |
 | --- | --- |
 | `manifest.json` | Extension setup and permissions |
-| `content.js` | The sidebar inside Gmail: layout, rendering, settings |
+| `content.js` | The sidebar inside Gmail: layout, rendering, profile pictures and labels |
 | `feed.js` | Reads each account's unread count from Gmail's feed and caches it |
 | `leave.js` | Avoids a needless "Leave site?" warning when switching accounts |
 | `background.js` | Toolbar badge, keyboard shortcut, and a once-a-minute refresh |
 | `options.html`, `options.js` | The settings page |
+| `package.sh` | Builds the Chrome Web Store zip |
 
-No build step and no dependencies: plain JavaScript.
+</details>
 
 ## Contributing
 
