@@ -4,6 +4,8 @@ All your Gmail™ accounts in one sidebar, right inside Gmail, with live unread 
 
 [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/mlpmaendkagjoeengojofalkgbpkpbmg)
 
+Inbox Rail is free for personal and business use. It is source-available: anyone can read the code here and see exactly what it does. See the [license](LICENSE).
+
 ## Features
 
 - Every signed-in account at a glance, with its unread count
@@ -49,6 +51,13 @@ Only the maintainer publishes to the Chrome Web Store, so a merged change reache
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Inbox Rail is source-available under the [Inbox Rail Source-Available License](LICENSE).
+
+- **Free to use**, for personal use and inside your business.
+- **Open to inspect.** Anyone can read and audit the source code.
+- **Yours to adjust.** You can change it for your own private or internal use, and send improvements back here.
+- **Not for redistribution.** Selling it, republishing it, or putting it or a modified version on an extension store needs written permission from SoftwarePlus Tech Inc.
+
+This is a summary; the [LICENSE](LICENSE) file is what applies. Earlier versions keep the license they were released under.
 
 Gmail is a trademark of Google LLC. Inbox Rail is an independent project and is not affiliated with or endorsed by Google.
