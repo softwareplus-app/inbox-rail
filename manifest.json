@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Inbox Rail",
+  "name": "Inbox Rail \u2013 Multiple Accounts for Gmail\u2122",
   "short_name": "Inbox Rail",
-  "version": "2.0.9",
-  "description": "All your Gmail\u2122 accounts in one sidebar, with live unread counts and one-click switching.",
+  "version": "2.0.10",
+  "description": "Manage multiple Gmail accounts in one sidebar. Switch inboxes in one click and see live unread counts without opening new tabs.",
   "permissions": [
     "storage",
     "alarms"
